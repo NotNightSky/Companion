@@ -183,7 +183,7 @@ public class ConfigScreen extends Screen {
         addRenderableWidget(new StyledButton(rightPaneX, y, gridWidth(metrics), metrics.fieldHeight(), Component.literal("Move…")) {
             @Override
             protected void press() {
-                Minecraft.getInstance().gui.setScreen(new MoveScreen(ConfigScreen.this, companion));
+                Minecraft.getInstance().setScreen(new MoveScreen(ConfigScreen.this, companion));
             }
         });
 
@@ -240,7 +240,7 @@ public class ConfigScreen extends Screen {
 
     @Override
     public void onClose() {
-        this.minecraft.gui.setScreen(parent);
+        this.minecraft.setScreen(parent);
         ConfigManager.getInstance().save();
     }
 
