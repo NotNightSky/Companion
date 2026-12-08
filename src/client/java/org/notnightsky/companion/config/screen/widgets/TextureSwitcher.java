@@ -10,6 +10,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import org.notnightsky.companion.CompanionClient;
+import org.notnightsky.companion.config.Companion;
 import org.notnightsky.companion.config.screen.ConfigScreen;
 import org.notnightsky.companion.util.Textures;
 
@@ -17,10 +18,12 @@ import java.util.List;
 
 public class TextureSwitcher extends AbstractWidget {
     private final Font font = Minecraft.getInstance().font;
+    private final Companion companion;
     private final Runnable onSelect;
 
-    public TextureSwitcher(int x, int y, int width, int height, Runnable onSelect) {
+    public TextureSwitcher(int x, int y, int width, int height, Companion companion, Runnable onSelect) {
         super(x, y, width, height, Component.literal("texture set switcher"));
+        this.companion = companion;
         this.onSelect = onSelect;
     }
 
@@ -57,7 +60,7 @@ public class TextureSwitcher extends AbstractWidget {
         if (sets.isEmpty()) {
             return;
         }
-        int index = CompanionClient.getActiveSetIndex();
+        int index = CompanionClient.indexOf(this.companion.getSelected());
         int next;
 
         if (index < 0) {
@@ -70,13 +73,12 @@ public class TextureSwitcher extends AbstractWidget {
             next = Math.floorMod(index + direction, sets.size());
         }
 
-        CompanionClient.select(next);
+        CompanionClient.select(this.companion, next);
         this.onSelect.run();
     }
 
-    // dunno how this works but it works!!
     private String activeSetName() {
-        int index = CompanionClient.getActiveSetIndex();
+        int index = CompanionClient.indexOf(this.companion.getSelected());
         if (index < 0 || index >= CompanionClient.TEXTURE_SETS.size()) {
             return "";
         }

@@ -5,57 +5,51 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Util;
+import org.notnightsky.companion.CompanionClient;
+import org.notnightsky.companion.config.Companion;
 import org.notnightsky.companion.config.ConfigManager;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class Renderer {
-    private static final List<Identifier> textures = new ArrayList<>();
-
     public static void render(GuiGraphicsExtractor graphics) {
-        if (textures.isEmpty()) {
-            return;
+        for (Companion companion : ConfigManager.getInstance().getCompanions()) {
+            if (!companion.isVisible()) {
+                continue;
+            }
+            List<Identifier> textures = CompanionClient.getTextures(companion);
+            if (textures.isEmpty()) {
+                continue;
+            }
+            int width = companion.getWidth();
+            int height = companion.getHeight();
+            long frameTime = companion.getFrametime();
+            int x = renderX(graphics.guiWidth(), companion);
+            int y = renderY(graphics.guiHeight(), companion);
+            int color = ARGB.white((int) (companion.getOpacity() * 255.0));
+            graphics.blit(RenderPipelines.GUI_TEXTURED, texture(textures, frameIndex(frameTime, textures.size())), x, y, 0.0F, 0.0F, width, height, width, height, color);
         }
-        ConfigManager config = ConfigManager.getInstance();
-        if (!config.isVisible()) {
-            return;
-        }
-        int width = config.getWidth();
-        int height = config.getHeight();
-        long frameTime = config.getFrametime();
-        int x = renderX(graphics.guiWidth());
-        int y = renderY(graphics.guiHeight());
-        int color = ARGB.white((int) (config.getOpacity() * 255.0));
-        graphics.blit(RenderPipelines.GUI_TEXTURED, texture(frameIndex(frameTime)), x, y, 0.0F, 0.0F, width, height, width, height, color);
     }
 
-    public static int renderX(int guiWidth) {
-        ConfigManager config = ConfigManager.getInstance();
-        return switch (config.getAnchor()) {
-            case TOP_LEFT, BOTTOM_LEFT -> config.getOffsetX();
-            case TOP_RIGHT, BOTTOM_RIGHT -> guiWidth - config.getWidth() - config.getOffsetX();
+    public static int renderX(int guiWidth, Companion companion) {
+        return switch (companion.getAnchor()) {
+            case TOP_LEFT, BOTTOM_LEFT -> companion.getOffsetX();
+            case TOP_RIGHT, BOTTOM_RIGHT -> guiWidth - companion.getWidth() - companion.getOffsetX();
         };
     }
 
-    public static int renderY(int guiHeight) {
-        ConfigManager config = ConfigManager.getInstance();
-        return switch (config.getAnchor()) {
-            case TOP_LEFT, TOP_RIGHT -> config.getOffsetY();
-            case BOTTOM_LEFT, BOTTOM_RIGHT -> guiHeight - config.getHeight() - config.getOffsetY();
+    public static int renderY(int guiHeight, Companion companion) {
+        return switch (companion.getAnchor()) {
+            case TOP_LEFT, TOP_RIGHT -> companion.getOffsetY();
+            case BOTTOM_LEFT, BOTTOM_RIGHT -> guiHeight - companion.getHeight() - companion.getOffsetY();
         };
     }
 
-    private static int frameIndex(long frameTimeMs) {
-        return (int) (Util.getMillis() / frameTimeMs % textures.size());
+    private static int frameIndex(long frameTimeMs, int frameCount) {
+        return (int) (Util.getMillis() / frameTimeMs % frameCount);
     }
 
-    private static Identifier texture(int index) {
+    private static Identifier texture(List<Identifier> textures, int index) {
         return textures.get(Math.floorMod(index, textures.size()));
-    }
-
-    public static void setTextures(List<Identifier> ids) {
-        textures.clear();
-        textures.addAll(ids);
     }
 }

@@ -85,10 +85,4 @@ public class IdentifierArray {
         }
         return frameIds;
     }
-
-    public static void unload(List<Identifier> identifiers) {
-        for (Identifier id : identifiers) {
-            Minecraft.getInstance().getTextureManager().release(id);
-        }
-    }
 }

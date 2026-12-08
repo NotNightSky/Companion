@@ -5,6 +5,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import org.notnightsky.companion.config.Companion;
 import org.notnightsky.companion.config.ConfigManager;
 import org.notnightsky.companion.config.screen.widgets.StyledButton;
 import org.notnightsky.companion.render.Anchor;
@@ -61,6 +62,7 @@ public class MoveScreen extends Screen {
     }
 
     private final Screen parent;
+    private final Companion companion;
     private boolean dragging;
     private Handle resizing;
     private double pressX;
@@ -72,26 +74,27 @@ public class MoveScreen extends Screen {
     private int grabX;
     private int grabY;
 
-    public MoveScreen(Screen parent) {
+    public MoveScreen(Screen parent, Companion companion) {
         super(Component.literal("companion position"));
         this.parent = parent;
+        this.companion = companion;
     }
 
     private int boxX() {
-        return Renderer.renderX(this.width);
+        return Renderer.renderX(this.width, this.companion);
     }
 
     private int boxY() {
-        return Renderer.renderY(this.height);
+        return Renderer.renderY(this.height, this.companion);
     }
 
     @Override
     protected void init() {
         ConfigManager config = ConfigManager.getInstance();
-        int boxW = config.getWidth();
-        int boxH = config.getHeight();
+        int boxW = this.companion.getWidth();
+        int boxH = this.companion.getHeight();
         if (boxX() + boxW <= 0 || boxX() >= this.width || boxY() + boxH <= 0 || boxY() >= this.height) {
-            setOffsetsFromPosition(config,
+            setOffsetsFromPosition(
                 Math.clamp(boxX(), 0, Math.max(0, this.width - boxW)),
                 Math.clamp(boxY(), 0, Math.max(0, this.height - boxH)));
             config.save();
@@ -105,11 +108,10 @@ public class MoveScreen extends Screen {
     }
 
     private Handle handleAt(double mouseX, double mouseY) {
-        ConfigManager config = ConfigManager.getInstance();
         int boxX = boxX();
         int boxY = boxY();
-        int boxW = config.getWidth();
-        int boxH = config.getHeight();
+        int boxW = this.companion.getWidth();
+        int boxH = this.companion.getHeight();
         double closest = (double) HANDLE_HIT_RADIUS * HANDLE_HIT_RADIUS;
         Handle nearest = null;
         for (Handle handle : Handle.values()) {
@@ -126,7 +128,6 @@ public class MoveScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-        ConfigManager config = ConfigManager.getInstance();
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             Handle handle = handleAt(event.x(), event.y());
             if (handle != null) {
@@ -135,8 +136,8 @@ public class MoveScreen extends Screen {
                 this.pressY = event.y();
                 this.startX = boxX();
                 this.startY = boxY();
-                this.startWidth = config.getWidth();
-                this.startHeight = config.getHeight();
+                this.startWidth = this.companion.getWidth();
+                this.startHeight = this.companion.getHeight();
                 return true;
             }
         }
@@ -144,9 +145,9 @@ public class MoveScreen extends Screen {
         int boxY = boxY();
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT
             && event.x() >= boxX
-            && event.x() < boxX + config.getWidth()
+            && event.x() < boxX + this.companion.getWidth()
             && event.y() >= boxY
-            && event.y() < boxY + config.getHeight()) {
+            && event.y() < boxY + this.companion.getHeight()) {
             this.dragging = true;
             this.grabX = (int) Math.round(event.x() - boxX);
             this.grabY = (int) Math.round(event.y() - boxY);
@@ -162,17 +163,15 @@ public class MoveScreen extends Screen {
             return true;
         }
         if (this.dragging && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
-            ConfigManager config = ConfigManager.getInstance();
-            int x = Math.clamp((int) Math.round(event.x() - this.grabX), 0, Math.max(0, this.width - config.getWidth()));
-            int y = Math.clamp((int) Math.round(event.y() - this.grabY), 0, Math.max(0, this.height - config.getHeight()));
-            setOffsetsFromPosition(config, x, y);
+            int x = Math.clamp((int) Math.round(event.x() - this.grabX), 0, Math.max(0, this.width - this.companion.getWidth()));
+            int y = Math.clamp((int) Math.round(event.y() - this.grabY), 0, Math.max(0, this.height - this.companion.getHeight()));
+            setOffsetsFromPosition(x, y);
             return true;
         }
         return super.mouseDragged(event, shiftX, shiftY);
     }
 
     private void resize(double mouseX, double mouseY) {
-        ConfigManager config = ConfigManager.getInstance();
         int left = this.startX;
         int top = this.startY;
         int right = this.startX + this.startWidth;
@@ -189,9 +188,9 @@ public class MoveScreen extends Screen {
         } else if (this.resizing.movesBottom()) {
             bottom = Math.clamp(this.startY + this.startHeight + dy, top + MIN_SIZE, Math.max(top + MIN_SIZE, this.height));
         }
-        config.setWidth(right - left);
-        config.setHeight(bottom - top);
-        setOffsetsFromPosition(config, left, top);
+        this.companion.setWidth(right - left);
+        this.companion.setHeight(bottom - top);
+        setOffsetsFromPosition(left, top);
     }
 
     @Override
@@ -205,12 +204,12 @@ public class MoveScreen extends Screen {
         return super.mouseReleased(event);
     }
 
-    private void setOffsetsFromPosition(ConfigManager config, int x, int y) {
-        Anchor anchor = config.getAnchor();
+    private void setOffsetsFromPosition(int x, int y) {
+        Anchor anchor = this.companion.getAnchor();
         boolean right = anchor == Anchor.TOP_RIGHT || anchor == Anchor.BOTTOM_RIGHT;
         boolean bottom = anchor == Anchor.BOTTOM_LEFT || anchor == Anchor.BOTTOM_RIGHT;
-        config.setOffsetX(right ? this.width - config.getWidth() - x : x);
-        config.setOffsetY(bottom ? this.height - config.getHeight() - y : y);
+        this.companion.setOffsetX(right ? this.width - this.companion.getWidth() - x : x);
+        this.companion.setOffsetY(bottom ? this.height - this.companion.getHeight() - y : y);
     }
 
     @Override
@@ -241,11 +240,10 @@ public class MoveScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        ConfigManager config = ConfigManager.getInstance();
         int boxX = boxX();
         int boxY = boxY();
-        int boxW = config.getWidth();
-        int boxH = config.getHeight();
+        int boxW = this.companion.getWidth();
+        int boxH = this.companion.getHeight();
         boolean active = this.dragging || this.resizing != null;
         if (active) {
             graphics.fill(this.width / 2, 0, this.width / 2 + 1, this.height, COLOR_GUIDE);
@@ -255,7 +253,7 @@ public class MoveScreen extends Screen {
         graphics.outline(boxX, boxY, boxW, boxH, active ? ConfigScreen.COLOR_ACCENT_HOVER : ConfigScreen.COLOR_PRIMARY_ACCENT);
         renderHandles(graphics, mouseX, mouseY, boxX, boxY, boxW, boxH);
         String hint = this.resizing != null
-            ? "Resizing: " + config.getWidth() + " x " + config.getHeight()
+            ? "Resizing: " + this.companion.getWidth() + " x " + this.companion.getHeight()
             : "Drag the box to move, drag the handles to resize";
         graphics.centeredText(this.font, hint, this.width / 2, this.height - 46, ConfigScreen.COLOR_TEXT_MUTED);
         super.extractRenderState(graphics, mouseX, mouseY, delta);

@@ -4,8 +4,8 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.resources.Identifier;
+import org.notnightsky.companion.config.Companion;
 import org.notnightsky.companion.config.ConfigManager;
-import org.notnightsky.companion.render.Renderer;
 import org.notnightsky.companion.util.IdentifierArray;
 import org.notnightsky.companion.util.Textures;
 import org.notnightsky.companion.util.Textures.TextureSet;
@@ -16,13 +16,15 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class CompanionClient implements ClientModInitializer {
     private static final Path CONFIG_PATH = FabricLoader.getInstance().getConfigDir().resolve("companion");
     public static final List<TextureSet> TEXTURE_SETS = new ArrayList<>();
-    private static List<Identifier> activeTextures = List.of();
-    private static int activeSetIndex = -1;
+    private static final Map<String, List<Identifier>> TEXTURE_CACHE = new HashMap<>();
+    private static final Map<String, Textures.Suggestions> SUGGESTION_CACHE = new HashMap<>();
     public static final Logger LOGGER = LoggerFactory.getLogger("companion");
 
     public static Path getConfigPath() {
@@ -44,41 +46,60 @@ public class CompanionClient implements ClientModInitializer {
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
             config.load();
             TEXTURE_SETS.addAll(Textures.scan());
-            select(config.getSelected());
+            for (Companion companion : config.getCompanions()) {
+                loadCompanion(companion);
+            }
+            config.save();
         });
     }
 
-    public static int getActiveSetIndex() {
-        return activeSetIndex;
-    }
-
-    public static void select(int index) {
-        if (index < 0 || index >= TEXTURE_SETS.size() || index == activeSetIndex) {
-            return;
-        }
-        IdentifierArray.unload(activeTextures);
-        activeTextures = IdentifierArray.toTextureArrayList(TEXTURE_SETS.get(index));
-        activeSetIndex = index;
-        Renderer.setTextures(activeTextures);
-        ConfigManager config = ConfigManager.getInstance();
-        config.setActiveSuggestions(Textures.parseSuggestions(TEXTURE_SETS.get(index).json()));
-        config.setSelected(Textures.relativePath(TEXTURE_SETS.get(index).jsonPath()));
-        config.save();
-    }
-
-    public static void select(String relativePath) {
+    public static int indexOf(String relativePath) {
         if (relativePath == null || relativePath.isBlank()) {
-            select(0);
-            return;
+            return -1;
         }
         for (int i = 0; i < TEXTURE_SETS.size(); i++) {
             if (Textures.relativePath(TEXTURE_SETS.get(i).jsonPath()).equals(relativePath)) {
-                select(i);
-                return;
+                return i;
             }
         }
-        LOGGER.warn("Configured texture set '{}' was not found, falling back to the first one.", relativePath);
-        select(0);
+        return -1;
+    }
+
+    public static List<Identifier> getTextures(Companion companion) {
+        if (companion == null) {
+            return List.of();
+        }
+        return TEXTURE_CACHE.getOrDefault(companion.getSelected(), List.of());
+    }
+
+    public static void loadCompanion(Companion companion) {
+        if (companion == null) {
+            return;
+        }
+        int index = indexOf(companion.getSelected());
+        if (index < 0 && !TEXTURE_SETS.isEmpty()) {
+            index = 0;
+            companion.setSelected(Textures.relativePath(TEXTURE_SETS.get(index).jsonPath()));
+        }
+        if (index < 0) {
+            companion.setSuggestions(Textures.Suggestions.EMPTY);
+            return;
+        }
+
+        TextureSet set = TEXTURE_SETS.get(index);
+        String path = Textures.relativePath(set.jsonPath());
+        companion.setSelected(path);
+        TEXTURE_CACHE.computeIfAbsent(path, ignored -> IdentifierArray.toTextureArrayList(set));
+        companion.setSuggestions(SUGGESTION_CACHE.computeIfAbsent(path, ignored -> Textures.parseSuggestions(set.json())));
+    }
+
+    public static void select(Companion companion, int index) {
+        if (companion == null || index < 0 || index >= TEXTURE_SETS.size()) {
+            return;
+        }
+        companion.setSelected(Textures.relativePath(TEXTURE_SETS.get(index).jsonPath()));
+        loadCompanion(companion);
+        ConfigManager.getInstance().save();
     }
 
     public static Identifier id(String path) {

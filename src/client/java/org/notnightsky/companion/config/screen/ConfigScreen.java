@@ -4,9 +4,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import org.notnightsky.companion.CompanionClient;
+import org.notnightsky.companion.config.Companion;
 import org.notnightsky.companion.config.ConfigManager;
 import org.notnightsky.companion.config.screen.widgets.ActionButton;
 import org.notnightsky.companion.config.screen.widgets.AnchorButton;
+import org.notnightsky.companion.config.screen.widgets.CompanionListWidget;
 import org.notnightsky.companion.config.screen.widgets.NumberField;
 import org.notnightsky.companion.config.screen.widgets.StyledButton;
 import org.notnightsky.companion.config.screen.widgets.TextureSwitcher;
@@ -35,142 +38,204 @@ public class ConfigScreen extends Screen {
 
     public static final int COLOR_STATUS_ONLINE  = 0xFF22C55E;
 
+    private static final Metrics NORMAL = new Metrics(
+        68, 20, 4, 12, 12, 6, 56,
+        20, 16, 20, 112, 6, 6
+    );
+    private static final Metrics COMPACT = new Metrics(
+        68, 18, 2, 6, 10, 4, 56,
+        18, 8, 10, 100, 4, 4
+    );
+
+    private final List<FieldLabel> fieldLabels = new ArrayList<>();
+    private boolean pendingRebuild;
+
+    // AI's over-engineered solution but I am too lazy to fix it. This is UI who cares anyway.
+    private record Metrics(
+        int fieldWidth,
+        int fieldHeight,
+        int labelGap,
+        int fieldGap,
+        int columnGap,
+        int suggestGap,
+        int suggestWidth,
+        int switcherHeight,
+        int switcherGap,
+        int padding,
+        int listWidth,
+        int listButtonGap,
+        int listLabelGap
+    ) {
+    }
+
+    private record FieldLabel(String text, int x, int y) {
+    }
+
+    private record Layout(Metrics metrics, int centerX, int centerY, int width, int height) {
+    }
+
     public ConfigScreen(Screen parent) {
         super(Component.literal("companion"));
         this.parent = parent;
     }
 
-    private static final int FIELD_WIDTH = 68;
-    private static final int FIELD_HEIGHT = 20;
-    private static final int LABEL_GAP = 4;
-    private static final int FIELD_GAP = 12;
-    private static final int COLUMN_GAP = 12;
-    private static final int SUGGEST_GAP = 6;
-    private static final int SUGGEST_WIDTH = 56;
-
-    private static final int SWITCHER_HEIGHT = 20;
-    private static final int LAYOUT_PADDING = 20;
-    private static final int SWITCHER_GAP = 16;
-
-    private final List<FieldLabel> fieldLabels = new ArrayList<>();
-    private boolean pendingRebuild;
-
-    private record FieldLabel(String text, int x, int y) {
+    private int columnWidth(Metrics metrics) {
+        return metrics.fieldWidth() + metrics.suggestGap() + metrics.suggestWidth();
     }
 
-    private record BackgroundRect(int centerX, int centerY, int width, int height) {
+    private int gridWidth(Metrics metrics) {
+        return 2 * columnWidth(metrics) + metrics.columnGap();
     }
 
-    private int contentHeight() {
-        return LAYOUT_PADDING
-            + SWITCHER_HEIGHT
-            + SWITCHER_GAP
-            + 5 * (this.font.lineHeight + LABEL_GAP + FIELD_HEIGHT)
-            + 4 * FIELD_GAP
-            + LAYOUT_PADDING;
+    private int contentWidth(Metrics metrics) {
+        return metrics.listWidth() + metrics.columnGap() + gridWidth(metrics);
     }
 
-    private BackgroundRect backgroundRect() {
-        int margin = Math.clamp(
-            Math.min(60, Math.min((this.width - 312) / 2, (this.height - 292) / 2)),
-            8,
-            60
-        );
+    private int contentHeight(Metrics metrics) {
+        int rowAdvance = this.font.lineHeight + metrics.labelGap() + metrics.fieldHeight() + metrics.fieldGap();
+        return metrics.padding()
+            + metrics.switcherHeight()
+            + metrics.switcherGap()
+            + 4 * rowAdvance
+            + metrics.fieldHeight()
+            + metrics.padding();
+    }
+
+    private boolean fits(Metrics metrics, int width, int height) {
+        return contentWidth(metrics) + metrics.padding() * 2 <= width
+            && contentHeight(metrics) <= height;
+    }
+
+    private Layout layout() {
+        int margin = Math.clamp(Math.min(this.width, this.height) / 20, 8, 48);
         int fitWidth = this.width - margin * 2;
         int fitHeight = this.height - margin * 2;
-        int width = Math.min(fitWidth, fitHeight * 16 / 9);
-        int height = width * 9 / 16;
-        int minContentHeight = contentHeight();
-        if (height < minContentHeight) {
-            height = minContentHeight;
-            width = Math.clamp(fitWidth, width, height * 16 / 9);
-        }
-        return new BackgroundRect(this.width / 2, this.height / 2, width, height);
+        Metrics metrics = fits(NORMAL, fitWidth, fitHeight) ? NORMAL : COMPACT;
+        int width = Math.min(fitWidth, contentWidth(metrics) + metrics.padding() * 2);
+        int height = Math.min(fitHeight, contentHeight(metrics));
+        return new Layout(metrics, this.width / 2, this.height / 2, width, height);
     }
 
     @Override
     protected void init() {
-        BackgroundRect bg = backgroundRect();
-        int switcherWidth = Math.min(240, bg.width() - 20);
+        Layout layout = layout();
+        Metrics metrics = layout.metrics();
+        ConfigManager config = ConfigManager.getInstance();
+        Companion companion = config.getActiveCompanion();
         fieldLabels.clear();
-        int startY = bg.centerY() - bg.height() / 2 + LAYOUT_PADDING;
+
+        int contentX = layout.centerX() - contentWidth(metrics) / 2;
+        int rightPaneX = contentX + metrics.listWidth() + metrics.columnGap();
+        int startY = layout.centerY() - layout.height() / 2 + metrics.padding();
+        int rowAdvance = this.font.lineHeight + metrics.labelGap() + metrics.fieldHeight() + metrics.fieldGap();
+        int fieldsY = startY + metrics.switcherHeight() + metrics.switcherGap();
+        int fieldsBottom = fieldsY + 4 * rowAdvance + metrics.fieldHeight();
+        int listY = startY + this.font.lineHeight + metrics.listLabelGap();
+        int listHeight = Math.max(metrics.fieldHeight(), fieldsBottom - metrics.fieldHeight() - metrics.listButtonGap() - listY);
+
+        int switcherWidth = Math.min(240, gridWidth(metrics));
         addRenderableWidget(new TextureSwitcher(
-            bg.centerX() - switcherWidth / 2,
+            rightPaneX + (gridWidth(metrics) - switcherWidth) / 2,
             startY,
             switcherWidth,
-            SWITCHER_HEIGHT,
+            metrics.switcherHeight(),
+            companion,
             this::requestRebuild
         ));
 
-        ConfigManager config = ConfigManager.getInstance();
-        int columnWidth = FIELD_WIDTH + SUGGEST_GAP + SUGGEST_WIDTH;
-        int gridWidth = 2 * columnWidth + COLUMN_GAP;
-        int leftX = bg.centerX() - gridWidth / 2;
-        int rightX = leftX + columnWidth + COLUMN_GAP;
-        int y = startY + SWITCHER_HEIGHT + SWITCHER_GAP;
-        addNumberField(leftX, y, "Width", config.getWidth(), 1, 2048, value -> {
-            config.setWidth((int) value);
+        fieldLabels.add(new FieldLabel("Companions", contentX + metrics.listWidth() / 2, startY));
+        addRenderableWidget(new CompanionListWidget(contentX, listY, metrics.listWidth(), listHeight, this::requestRebuild));
+
+        int rightX = rightPaneX + columnWidth(metrics) + metrics.columnGap();
+        int y = fieldsY;
+        addNumberField(metrics, rightPaneX, y, "Width", companion.getWidth(), 1, 2048, value -> {
+            companion.setWidth((int) value);
             config.save();
-        }, config.getSuggestedWidth());
-        y = addNumberField(rightX, y, "Height", config.getHeight(), 1, 2048, value -> {
-            config.setHeight((int) value);
+        }, companion.getSuggestions().width());
+        y = addNumberField(metrics, rightX, y, "Height", companion.getHeight(), 1, 2048, value -> {
+            companion.setHeight((int) value);
             config.save();
-        }, config.getSuggestedHeight());
-        addNumberField(leftX, y, "Frametime", config.getFrametime(), 1, 10000, value -> {
-            config.setFrametime(value);
+        }, companion.getSuggestions().height());
+        addNumberField(metrics, rightPaneX, y, "Frametime", companion.getFrametime(), 1, 10000, value -> {
+            companion.setFrametime(value);
             config.save();
-        }, config.getSuggestedFrametime());
-        y = addAnchorButton(rightX, y, config.getAnchor(), anchor -> {
-            config.setAnchor(anchor);
-            config.save();
-        });
-        addNumberField(leftX, y, "Offset X", config.getOffsetX(), -4096, 4096, value -> {
-            config.setOffsetX((int) value);
-            config.save();
-        }, null);
-        y = addNumberField(rightX, y, "Offset Y", config.getOffsetY(), -4096, 4096, value -> {
-            config.setOffsetY((int) value);
-            config.save();
-        }, null);
-        addToggleButton(leftX, y, config.isVisible(), visible -> {
-            config.setVisible(visible);
+        }, companion.getSuggestions().frametime());
+        y = addAnchorButton(metrics, rightX, y, companion.getAnchor(), anchor -> {
+            companion.setAnchor(anchor);
             config.save();
         });
-        y = addNumberField(rightX, y, "Opacity", Math.round(config.getOpacity() * 100), 0, 100, value -> {
-            config.setOpacity(value / 100.0);
+        addNumberField(metrics, rightPaneX, y, "Offset X", companion.getOffsetX(), -4096, 4096, value -> {
+            companion.setOffsetX((int) value);
             config.save();
         }, null);
-        addRenderableWidget(new StyledButton(leftX, y, gridWidth, FIELD_HEIGHT, Component.literal("Move…")) {
+        y = addNumberField(metrics, rightX, y, "Offset Y", companion.getOffsetY(), -4096, 4096, value -> {
+            companion.setOffsetY((int) value);
+            config.save();
+        }, null);
+        addToggleButton(metrics, rightPaneX, y, companion.isVisible(), visible -> {
+            companion.setVisible(visible);
+            config.save();
+        });
+        y = addNumberField(metrics, rightX, y, "Opacity", Math.round(companion.getOpacity() * 100), 0, 100, value -> {
+            companion.setOpacity(value / 100.0);
+            config.save();
+        }, null);
+        addRenderableWidget(new StyledButton(rightPaneX, y, gridWidth(metrics), metrics.fieldHeight(), Component.literal("Move…")) {
             @Override
             protected void press() {
-                Minecraft.getInstance().gui.setScreen(new MoveScreen(ConfigScreen.this));
+                Minecraft.getInstance().gui.setScreen(new MoveScreen(ConfigScreen.this, companion));
             }
         });
+
+        int buttonWidth = (metrics.listWidth() - metrics.listButtonGap()) / 2;
+        int buttonsY = fieldsBottom - metrics.fieldHeight();
+        addRenderableWidget(new StyledButton(contentX, buttonsY, buttonWidth, metrics.fieldHeight(), Component.literal("Add")) {
+            @Override
+            protected void press() {
+                ConfigManager config = ConfigManager.getInstance();
+                Companion added = config.addCompanion();
+                CompanionClient.loadCompanion(added);
+                config.save();
+                requestRebuild();
+            }
+        });
+        StyledButton remove = new StyledButton(contentX + buttonWidth + metrics.listButtonGap(), buttonsY, buttonWidth, metrics.fieldHeight(), Component.literal("Remove")) {
+            @Override
+            protected void press() {
+                ConfigManager config = ConfigManager.getInstance();
+                if (config.removeActiveCompanion()) {
+                    config.save();
+                    requestRebuild();
+                }
+            }
+        };
+        remove.active = config.getCompanions().size() > 1;
+        addRenderableWidget(remove);
     }
 
-    private int addNumberField(int x, int y, String label, long initial, long min, long max, LongConsumer apply, Number suggested) {
-        fieldLabels.add(new FieldLabel(label, x + FIELD_WIDTH / 2, y));
-        int fieldY = y + this.font.lineHeight + LABEL_GAP;
-        NumberField field = addRenderableWidget(new NumberField(x, fieldY, FIELD_WIDTH, FIELD_HEIGHT, String.valueOf(initial), min, max, apply));
+    private int addNumberField(Metrics metrics, int x, int y, String label, long initial, long min, long max, LongConsumer apply, Number suggested) {
+        fieldLabels.add(new FieldLabel(label, x + metrics.fieldWidth() / 2, y));
+        int fieldY = y + this.font.lineHeight + metrics.labelGap();
+        NumberField field = addRenderableWidget(new NumberField(x, fieldY, metrics.fieldWidth(), metrics.fieldHeight(), String.valueOf(initial), min, max, apply));
         if (suggested != null) {
-            addRenderableWidget(new ActionButton(x + FIELD_WIDTH + SUGGEST_GAP, fieldY, SUGGEST_WIDTH, FIELD_HEIGHT, () -> {
+            addRenderableWidget(new ActionButton(x + metrics.fieldWidth() + metrics.suggestGap(), fieldY, metrics.suggestWidth(), metrics.fieldHeight(), () -> {
                 apply.accept(suggested.longValue());
                 field.set(suggested.longValue());
             }));
         }
-        return fieldY + FIELD_HEIGHT + FIELD_GAP;
+        return fieldY + metrics.fieldHeight() + metrics.fieldGap();
     }
 
-    private int addAnchorButton(int x, int y, Anchor initial, Consumer<Anchor> onSelect) {
-        fieldLabels.add(new FieldLabel("Anchor", x + FIELD_WIDTH / 2, y));
-        addRenderableWidget(new AnchorButton(x, y + this.font.lineHeight + LABEL_GAP, FIELD_WIDTH, FIELD_HEIGHT, initial, onSelect));
-        return y + this.font.lineHeight + LABEL_GAP + FIELD_HEIGHT + FIELD_GAP;
+    private int addAnchorButton(Metrics metrics, int x, int y, Anchor initial, Consumer<Anchor> onSelect) {
+        fieldLabels.add(new FieldLabel("Anchor", x + metrics.fieldWidth() / 2, y));
+        addRenderableWidget(new AnchorButton(x, y + this.font.lineHeight + metrics.labelGap(), metrics.fieldWidth(), metrics.fieldHeight(), initial, onSelect));
+        return y + this.font.lineHeight + metrics.labelGap() + metrics.fieldHeight() + metrics.fieldGap();
     }
 
-    private int addToggleButton(int x, int y, boolean initial, Consumer<Boolean> onSelect) {
-        fieldLabels.add(new FieldLabel("Visible", x + FIELD_WIDTH / 2, y));
-        addRenderableWidget(new ToggleButton(x, y + this.font.lineHeight + LABEL_GAP, FIELD_WIDTH, FIELD_HEIGHT, initial, onSelect));
-        return y + this.font.lineHeight + LABEL_GAP + FIELD_HEIGHT + FIELD_GAP;
+    private int addToggleButton(Metrics metrics, int x, int y, boolean initial, Consumer<Boolean> onSelect) {
+        fieldLabels.add(new FieldLabel("Visible", x + metrics.fieldWidth() / 2, y));
+        addRenderableWidget(new ToggleButton(x, y + this.font.lineHeight + metrics.labelGap(), metrics.fieldWidth(), metrics.fieldHeight(), initial, onSelect));
+        return y + this.font.lineHeight + metrics.labelGap() + metrics.fieldHeight() + metrics.fieldGap();
     }
 
     @Override
@@ -197,12 +262,12 @@ public class ConfigScreen extends Screen {
 
     @Override
     public void extractRenderState(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
-        BackgroundRect bg = backgroundRect();
+        Layout layout = layout();
         graphics.fill(
-            bg.centerX() - bg.width() / 2,
-            bg.centerY() - bg.height() / 2,
-            bg.centerX() + bg.width() / 2,
-            bg.centerY() + bg.height() / 2, COLOR_BG_BASE);
+            layout.centerX() - layout.width() / 2,
+            layout.centerY() - layout.height() / 2,
+            layout.centerX() + layout.width() / 2,
+            layout.centerY() + layout.height() / 2, COLOR_BG_BASE);
         for (FieldLabel label : fieldLabels) {
             graphics.centeredText(font, label.text(), label.x(), label.y(), COLOR_TEXT_MUTED);
         }

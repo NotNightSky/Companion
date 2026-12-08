@@ -7,7 +7,8 @@ A lightweight, client-side Fabric mod that brings animated 2D companions to your
 ## Features
 
 - Supports GIFs and PNGs.
-- Movable and resizable companion.
+- Multiple independently configurable companions.
+- Movable and resizable companions.
 
 ## Installation
 
