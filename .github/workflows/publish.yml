@@ -38,7 +38,9 @@ jobs:
 
       - name: Find previous tag
         id: previous
-        run: echo "tag=$(git describe --tags --abbrev=0 2>/dev/null || true)" >> "$GITHUB_OUTPUT"
+        run: |
+          tag=$(git describe --tags --abbrev=0 --match "*+${GITHUB_REF_NAME}" 2>/dev/null || true)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Build
         run: ./gradlew build -Pmod_version="$VERSION" -Prelease_version="$RELEASE_VERSION"
