@@ -1,0 +1,12 @@
+{
+  "name": "Miku",
+  "description": "An animated GIF companion.",
+  "suggested": {
+    "width": 100,
+    "height": 100,
+    "frametime": 90
+  },
+  "textures": [
+    "miku.gif"
+  ]
+}

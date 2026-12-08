@@ -1,0 +1,12 @@
+{
+  "name": "Lonely Ye Shunguang",
+  "description": "An animated GIF companion.",
+  "suggested": {
+    "width": 100,
+    "height": 88,
+    "frametime": 100
+  },
+  "textures": [
+    "lonely-ye-shunguang.gif"
+  ]
+}

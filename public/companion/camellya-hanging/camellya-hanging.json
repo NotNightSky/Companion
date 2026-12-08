@@ -1,0 +1,12 @@
+{
+  "name": "Camellya Hanging",
+  "description": "An animated GIF companion.",
+  "suggested": {
+    "width": 100,
+    "height": 100,
+    "frametime": 130
+  },
+  "textures": [
+    "camellya-hanging.gif"
+  ]
+}

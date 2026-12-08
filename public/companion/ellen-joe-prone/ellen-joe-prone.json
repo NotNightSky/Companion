@@ -1,0 +1,12 @@
+{
+  "name": "Ellen Joe Prone",
+  "description": "An animated GIF companion.",
+  "suggested": {
+    "width": 100,
+    "height": 94,
+    "frametime": 100
+  },
+  "textures": [
+    "ellen-joe-prone.gif"
+  ]
+}

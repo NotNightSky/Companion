@@ -1,0 +1,12 @@
+{
+  "name": "Ellen Joe Lolipop",
+  "description": "An animated GIF companion.",
+  "suggested": {
+    "width": 100,
+    "height": 100,
+    "frametime": 110
+  },
+  "textures": [
+    "ellen-joe-lolipop.gif"
+  ]
+}
