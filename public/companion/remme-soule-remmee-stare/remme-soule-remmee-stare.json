@@ -1,0 +1,12 @@
+{
+  "name": "Remme Soule Remmee Stare",
+  "description": "An animated GIF companion.",
+  "suggested": {
+    "width": 100,
+    "height": 72,
+    "frametime": 50
+  },
+  "textures": [
+    "remme-soule-remmee-stare.gif"
+  ]
+}

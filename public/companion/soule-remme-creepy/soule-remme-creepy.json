@@ -1,0 +1,12 @@
+{
+  "name": "Soule Remme Creepy",
+  "description": "An animated GIF companion.",
+  "suggested": {
+    "width": 100,
+    "height": 88,
+    "frametime": 70
+  },
+  "textures": [
+    "soule-remme-creepy.gif"
+  ]
+}

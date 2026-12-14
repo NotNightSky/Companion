@@ -1,0 +1,12 @@
+{
+  "name": "Remme Soule Side To Side",
+  "description": "An animated GIF companion.",
+  "suggested": {
+    "width": 100,
+    "height": 66,
+    "frametime": 60
+  },
+  "textures": [
+    "remme-soule-side-to-side.gif"
+  ]
+}

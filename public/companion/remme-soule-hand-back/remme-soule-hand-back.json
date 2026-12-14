@@ -1,0 +1,12 @@
+{
+  "name": "Remme Soule Hand Back",
+  "description": "An animated GIF companion.",
+  "suggested": {
+    "width": 100,
+    "height": 99,
+    "frametime": 70
+  },
+  "textures": [
+    "remme-soule-hand-back.gif"
+  ]
+}
