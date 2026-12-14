@@ -28,9 +28,9 @@ public class TextureSwitcher extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
         graphics.fill(getX(), getY(), getRight(), getBottom(), ConfigScreen.COLOR_SURFACE_CARD);
-        graphics.outline(getX(), getY(), getWidth(), getHeight(), isHoveredOrFocused() ? ConfigScreen.COLOR_ACCENT_HOVER : ConfigScreen.COLOR_BORDER_SUBTLE);
+        graphics.outline(getX(), getY(), getWidth(), getHeight(), isHovered || isFocused() ? ConfigScreen.COLOR_ACCENT_HOVER : ConfigScreen.COLOR_BORDER_SUBTLE);
 
         int leftPadding = 2;
         String name = activeSetName();

@@ -87,12 +87,12 @@ public class NumberField extends EditBox {
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    public void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
         graphics.fill(getX(), getY(), getRight(), getBottom(), ConfigScreen.COLOR_SURFACE_CARD);
-        graphics.outline(getX(), getY(), getWidth(), getHeight(), isHoveredOrFocused() ? ConfigScreen.COLOR_ACCENT_HOVER : ConfigScreen.COLOR_BORDER_SUBTLE);
+        graphics.outline(getX(), getY(), getWidth(), getHeight(), isHovered || isFocused() ? ConfigScreen.COLOR_ACCENT_HOVER : ConfigScreen.COLOR_BORDER_SUBTLE);
         graphics.pose().pushMatrix();
         graphics.pose().translate(2.0F, (getHeight() - Minecraft.getInstance().font.lineHeight + 1) / 2.0F);
-        super.extractWidgetRenderState(graphics, mouseX, mouseY, delta);
+        super.extractWidgetRenderState(graphics);
         graphics.pose().popMatrix();
     }
 }

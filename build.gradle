@@ -1,5 +1,5 @@
 plugins {
-    id 'net.fabricmc.fabric-loom' version '1.19.4'
+    id 'net.fabricmc.fabric-loom' version '1.19-SNAPSHOT'
     id "me.modmuss50.mod-publish-plugin" version "2.2.1"
     id 'maven-publish'
 }
@@ -198,7 +198,7 @@ publishMods {
     github {
         accessToken = providers.environmentVariable("GITHUB_TOKEN")
         repository = "NotNightSky/Companion"
-        commitish = "26.3-FQ"
+        commitish = "26.4-FQ"
         tagName = releaseVersion
     }
 }

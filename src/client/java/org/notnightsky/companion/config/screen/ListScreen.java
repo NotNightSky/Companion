@@ -63,10 +63,10 @@ public class ListScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         Layout layout = layout();
         graphics.fill(layout.x(), layout.y(), layout.x() + layout.width(), layout.y() + layout.height(), ConfigScreen.COLOR_BG_BASE);
         graphics.centeredText(this.font, "Available companions", this.width / 2, layout.y() + PADDING, ConfigScreen.COLOR_TEXT_MUTED);
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        super.extractRenderState(graphics);
     }
 }

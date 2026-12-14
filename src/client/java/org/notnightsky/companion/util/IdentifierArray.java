@@ -4,7 +4,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 import org.notnightsky.companion.CompanionClient;
 
@@ -59,9 +60,9 @@ public class IdentifierArray {
     private static Identifier loadTexture(String name, Path png) {
         try (InputStream stream = new FileInputStream(png.toFile())) {
             NativeImage image = NativeImage.read(stream);
-            DynamicTexture texture = new DynamicTexture(() -> "companion/" + name, image);
+            TextureResources texture = TextureResources.from2dImage(() -> "companion/" + name, image);
             Identifier id = CompanionClient.id(name);
-            Minecraft.getInstance().getTextureManager().register(id, texture);
+            Minecraft.getInstance().getTextureManager().registerProvider(id, new ExternalTextureProvider(texture));
             return id;
         } catch (IOException | RuntimeException e) {
             CompanionClient.LOGGER.error("Failed to load PNG texture {}", png, e);
@@ -75,9 +76,9 @@ public class IdentifierArray {
             List<Textures.GifFrame> frames = Textures.decodeGif(gif);
             for (int i = 0; i < frames.size(); i++) {
                 String frameName = baseName + "_frame_" + i;
-                DynamicTexture texture = new DynamicTexture(() -> "companion/" + frameName, frames.get(i).image());
+                TextureResources textureResources = TextureResources.from2dImage(() -> "companion/" + frameName, frames.get(i).image());
                 Identifier id = CompanionClient.id(frameName);
-                Minecraft.getInstance().getTextureManager().register(id, texture);
+                Minecraft.getInstance().getTextureManager().registerProvider(id, new ExternalTextureProvider(textureResources));
                 frameIds.add(id);
             }
         } catch (IOException | RuntimeException e) {

@@ -2,10 +2,10 @@ package org.notnightsky.companion.config.screen.widgets;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.notnightsky.companion.config.screen.ConfigScreen;
@@ -42,9 +42,9 @@ public abstract class StyledButton extends AbstractWidget {
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    public void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
         boolean enabled = isActive();
-        boolean highlighted = enabled && isHoveredOrFocused();
+        boolean highlighted = enabled && isHovered || isFocused();
         int background = enabled
             ? (highlighted ? ConfigScreen.COLOR_ACCENT_HOVER : ConfigScreen.COLOR_BUTTON_DEFAULT)
             : ConfigScreen.COLOR_SURFACE_CARD;
@@ -54,7 +54,7 @@ public abstract class StyledButton extends AbstractWidget {
             int size = Math.clamp(getWidth(), 1, Math.min(ICON_SIZE, getHeight()));
             int iconX = getX() + (getWidth() - size) / 2;
             int iconY = getY() + (getHeight() - size) / 2;
-            graphics.blit(RenderPipelines.GUI_TEXTURED, this.icon, iconX, iconY, 0.0F, 0.0F, size, size, size, size, enabled ? 0xFFFFFFFF : ConfigScreen.COLOR_TEXT_MUTED);
+            graphics.blit(GuiPipeline.TEXTURED, this.icon, iconX, iconY, 0.0F, 0.0F, size, size, size, size, enabled ? 0xFFFFFFFF : ConfigScreen.COLOR_TEXT_MUTED);
         } else {
             graphics.centeredText(Minecraft.getInstance().font, getMessage().getString(), getX() + getWidth() / 2, getY() + (getHeight() - Minecraft.getInstance().font.lineHeight + 1) / 2, text);
         }

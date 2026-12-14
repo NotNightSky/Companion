@@ -277,7 +277,7 @@ public class ConfigScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
+    public void extractRenderState(final GuiGraphicsExtractor graphics) {
         Layout layout = layout();
         graphics.fill(
             layout.centerX() - layout.width() / 2,
@@ -287,6 +287,6 @@ public class ConfigScreen extends Screen {
         for (FieldLabel label : fieldLabels) {
             graphics.centeredText(font, label.text(), label.x(), label.y(), COLOR_TEXT_MUTED);
         }
-        super.extractRenderState(graphics, mouseX, mouseY, a);
+        super.extractRenderState(graphics);
     }
 }

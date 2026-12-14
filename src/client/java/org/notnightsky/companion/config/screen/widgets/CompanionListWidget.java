@@ -77,7 +77,7 @@ public class CompanionListWidget extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
         int x = getX();
         int y = getY();
         int right = getRight();
@@ -89,7 +89,7 @@ public class CompanionListWidget extends AbstractWidget {
         int clipTop = y + 1;
         int clipRight = right - 1;
         int clipBottom = bottom - 1;
-        int hoveredRow = isMouseOver(mouseX, mouseY) ? rowAt(mouseY) : -1;
+        int hoveredRow = isMouseOver(graphics.mouseX(), graphics.mouseY()) ? rowAt(graphics.mouseY()) : -1;
         int active = ConfigManager.getInstance().getActiveIndex();
         boolean scrollbar = maxScroll() > 0;
         int rowRight = clipRight - (scrollbar ? SCROLLBAR_WIDTH + 2 : 0);

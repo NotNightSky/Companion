@@ -239,7 +239,7 @@ public class MoveScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         int boxX = boxX();
         int boxY = boxY();
         int boxW = this.companion.getWidth();
@@ -251,11 +251,11 @@ public class MoveScreen extends Screen {
             graphics.outline(boxX - 1, boxY - 1, boxW + 2, boxH + 2, ConfigScreen.COLOR_ACCENT_HOVER);
         }
         graphics.outline(boxX, boxY, boxW, boxH, active ? ConfigScreen.COLOR_ACCENT_HOVER : ConfigScreen.COLOR_PRIMARY_ACCENT);
-        renderHandles(graphics, mouseX, mouseY, boxX, boxY, boxW, boxH);
+        renderHandles(graphics, graphics.mouseX(), graphics.mouseY(), boxX, boxY, boxW, boxH);
         String hint = this.resizing != null
             ? "Resizing: " + this.companion.getWidth() + " x " + this.companion.getHeight()
             : "Drag the box to move, drag the handles to resize";
         graphics.centeredText(this.font, hint, this.width / 2, this.height - 46, ConfigScreen.COLOR_TEXT_MUTED);
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        super.extractRenderState(graphics);
     }
 }

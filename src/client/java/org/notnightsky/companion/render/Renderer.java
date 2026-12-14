@@ -1,7 +1,7 @@
 package org.notnightsky.companion.render;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Util;
@@ -27,7 +27,7 @@ public class Renderer {
             int x = renderX(graphics.guiWidth(), companion);
             int y = renderY(graphics.guiHeight(), companion);
             int color = ARGB.white((int) (companion.getOpacity() * 255.0));
-            graphics.blit(RenderPipelines.GUI_TEXTURED, texture(textures, frameIndex(frameTime, textures.size())), x, y, 0.0F, 0.0F, width, height, width, height, color);
+            graphics.blit(GuiPipeline.TEXTURED, texture(textures, frameIndex(frameTime, textures.size())), x, y, 0.0F, 0.0F, width, height, width, height, color);
         }
     }
 
