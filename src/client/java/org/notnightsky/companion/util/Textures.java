@@ -60,6 +60,20 @@ public class Textures {
         return relative.toString().replace('\\', '/');
     }
 
+    public static String displayName(TextureSet set) {
+        JsonObject json = set.json();
+        String name = json == null ? null : JsonUtils.readString(json, "name");
+        if (name != null && !name.isBlank()) {
+            return name;
+        }
+        String path = relativePath(set.jsonPath());
+        int slash = path.lastIndexOf('/');
+        if (slash >= 0) {
+            path = path.substring(slash + 1);
+        }
+        return path.endsWith(".json") ? path.substring(0, path.length() - ".json".length()) : path;
+    }
+
     public static Path resolveTexturePath(Path baseDir, String rawName, String cleanName) {
         Path exact = baseDir.resolve(rawName);
         if (Files.exists(exact) && !Files.isDirectory(exact)) {

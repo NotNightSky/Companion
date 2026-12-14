@@ -133,15 +133,31 @@ public class ConfigScreen extends Screen {
         int listY = startY + this.font.lineHeight + metrics.listLabelGap();
         int listHeight = Math.max(metrics.fieldHeight(), fieldsBottom - metrics.fieldHeight() - metrics.listButtonGap() - listY);
 
-        int switcherWidth = Math.min(240, gridWidth(metrics));
+        int listButtonSize = metrics.switcherHeight();
+        int listButtonGap = metrics.listButtonGap();
+        int switcherWidth = Math.min(240, gridWidth(metrics) - listButtonSize - listButtonGap);
+        int switcherX = rightPaneX + (gridWidth(metrics) - switcherWidth - listButtonGap - listButtonSize) / 2;
         addRenderableWidget(new TextureSwitcher(
-            rightPaneX + (gridWidth(metrics) - switcherWidth) / 2,
+            switcherX,
             startY,
             switcherWidth,
             metrics.switcherHeight(),
             companion,
             this::requestRebuild
         ));
+        addRenderableWidget(new StyledButton(
+            switcherX + switcherWidth + listButtonGap,
+            startY,
+            listButtonSize,
+            listButtonSize,
+            Component.literal("Lists"),
+            CompanionClient.id("textures/icons/lists.png")
+        ) {
+            @Override
+            protected void press() {
+                Minecraft.getInstance().setScreen(new ListScreen(ConfigScreen.this, companion));
+            }
+        });
 
         fieldLabels.add(new FieldLabel("Companions", contentX + metrics.listWidth() / 2, startY));
         addRenderableWidget(new CompanionListWidget(contentX, listY, metrics.listWidth(), listHeight, this::requestRebuild));
